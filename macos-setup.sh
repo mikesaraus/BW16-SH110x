@@ -8,11 +8,25 @@ set -euo pipefail
 
 CORE="realtek:AmebaD"
 CORE_VERSION="3.1.8"
-BOARDS_URL="https://raw.githubusercontent.com/Ameba-AIoT/ameba-arduino-d/master/Arduino_package/package_realtek_amebad_index.json"
+
+# Board index: prefer the copy bundled in guides/ (offline, pinned), fall
+# back to upstream only if this script is run from outside the repo.
+# (A file:// URL only makes the *index* local — `core install` still
+# downloads the core archive itself from the internet.)
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+LOCAL_INDEX="$SCRIPT_DIR/guides/package_realtek_amebad_index.json"
+REMOTE_URL="https://raw.githubusercontent.com/Ameba-AIoT/ameba-arduino-d/master/Arduino_package/package_realtek_amebad_index.json"
+if [[ -f "$LOCAL_INDEX" ]]; then
+  BOARDS_URL="file://$LOCAL_INDEX"
+  echo "[..] Using bundled board index: $LOCAL_INDEX"
+else
+  BOARDS_URL="$REMOTE_URL"
+  echo "[..] Bundled index not found; using upstream URL."
+fi
 
 # 1. Rosetta 2 (Apple Silicon only).
 if [[ "$(uname -m)" == "arm64" ]]; then
-  if /usr/bin/pgrep -q oahd; then
+  if [[ -f /Library/Apple/usr/libexec/oah/libRosettaRuntime ]]; then
     echo "[ok] Rosetta 2 already installed."
   else
     echo "[..] Installing Rosetta 2 (needed for the x86_64 Ameba toolchain)..."
@@ -43,16 +57,14 @@ else
     || arduino-cli config set board_manager.additional_urls "$BOARDS_URL"
 fi
 
-# 4. Core index + install.
+# 4. Core index + install. `core install` is idempotent — if the pinned
+# version is already present it's a fast no-op, so just run it (more
+# reliable than parsing `core list` output).
 echo "[..] Updating core index..."
 arduino-cli core update-index
 
-if arduino-cli core list 2>/dev/null | grep -q "^${CORE}.*${CORE_VERSION}"; then
-  echo "[ok] ${CORE}@${CORE_VERSION} already installed."
-else
-  echo "[..] Installing ${CORE}@${CORE_VERSION}..."
-  arduino-cli core install "${CORE}@${CORE_VERSION}"
-fi
+echo "[..] Installing ${CORE}@${CORE_VERSION} (no-op if already present)..."
+arduino-cli core install "${CORE}@${CORE_VERSION}"
 
 echo
 echo "Setup complete. Now plug in the board and run:  ./macos-flash.sh"
