@@ -120,17 +120,42 @@ If a flasher shows a **"wait 5s" countdown**, do the combo **during** that count
 
 ### Flashing on Windows — ImageTool (prebuilt bins)
 
-1. Open **ImageTool_Amebad**, Chip Select **AmebaD(8721d)**, pick your COM port, Baudrate **1500000**.
-2. Load the three images at the addresses in the table above (use `bin/km0_km4_image2_ap.bin`, or your own build, for the application row).
-3. Click **Download**, then enter download mode on the board.
+No toolchain needed — this flashes the ready-made images with Realtek's GUI tool.
 
-   ![ImageTool_Amebad Configuration](screenshot-imager-tool-config.png)
+1. **Install the CH340 driver** (once). If Windows shows no COM port for the board in Device Manager, install the WCH CH340 driver, then unplug/replug the board.
+2. **Unzip the ImageTool.** Extract [`guides/Arduino_MP_ImageTool_1_N_2.5.10.zip`](guides/Arduino_MP_ImageTool_1_N_2.5.10.zip) and run **`Ameba_1-N_MP_ImageTool.exe`**.
+3. **Configure the tool** (top of the window):
+   - **Chip Select:** `AmebaD(8721d)`
+   - **COM Port:** your board's port (check Device Manager → Ports if unsure)
+   - **Baudrate:** `1500000` (Windows handles this fine — the 921600 workaround is macOS-only)
+4. **Load the three images** — tick each row's checkbox and set its address:
 
-   > **Note:** the screenshot shows ImageTool **v2.3.2**; the current version is **v2.5.10**, bundled at [`guides/Arduino_MP_ImageTool_1_N_2.5.10.zip`](guides/Arduino_MP_ImageTool_1_N_2.5.10.zip) (run `Ameba_1-N_MP_ImageTool.exe`). The layout and steps are the same. See [`guides/`](guides/) for offline copies of the ImageTool and the board-index JSON.
+   | ✓ | File | Address |
+   |---|---|---|
+   | ☑ | `bin/km0_boot_all.bin` | `0x08000000` |
+   | ☑ | `bin/km4_boot_all.bin` | `0x08004000` |
+   | ☑ | `bin/km0_km4_image2_ap.bin` *(or your own build)* | `0x08006000` |
+
+   The boot images rarely change — the one you re-flash to update the firmware is the application row (`0x08006000`).
+5. **Click `Download`.** The tool starts and shows a **"wait 5s" countdown** (`05 04 03 02 01`).
+6. **Enter download mode during that countdown:** hold **`DL`** → tap **`RST`** → release **`DL`** (DL must still be held when you release RST; the OLED goes dark).
+7. **Watch for success:**
+   ```
+   Uploading......................................
+       Upload Image done.
+   All images are sent successfully!
+   ```
+8. **Tap `RST`** (alone) to boot the new firmware.
+
+   ![ImageTool_Amebad Configuration](guides/screenshot-imager-tool-config.png)
+
+   > **Note:** the screenshot shows ImageTool **v2.3.2**; the bundled version is **v2.5.10** — the layout and steps are the same. See [`guides/`](guides/) for the offline copies of the ImageTool and the board-index JSON.
 
 ### Flashing on macOS (arduino-cli)
 
 macOS's built-in CH340 driver **cannot set the default 1,500,000 baud** the Ameba tool uses (you'll see `setattr stage 1 failed`). Use the board's **921600** upload-speed option instead — that rate works.
+
+> **Shortcut:** the two helper scripts do all of this for you — run [`macos-setup.sh`](macos-setup.sh) once to install the toolchain, then [`macos-flash.sh`](macos-flash.sh) to build and flash (it auto-detects the port). The manual steps below are what they run.
 
 ```bash
 # 1. Toolchain
