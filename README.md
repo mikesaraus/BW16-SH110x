@@ -147,7 +147,7 @@ No toolchain needed — this flashes the ready-made images with Realtek's GUI to
    ```
 8. **Tap `RST`** (alone) to boot the new firmware.
 
-   ![ImageTool_Amebad Configuration](screenshot-imager-tool-config.png)
+   ![ImageTool_Amebad Configuration](guides/screenshot-imager-tool-config.png)
 
    > **Note:** the screenshot shows ImageTool **v2.3.2**; the bundled version is **v2.5.10** — the layout and steps are the same. See [`guides/`](guides/) for the offline copies of the ImageTool and the board-index JSON.
 
