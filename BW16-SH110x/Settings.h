@@ -3,7 +3,7 @@
 
 // Wifi Settings
 #define WIFI_SSID "PLDTHOMEFIBR0x3a"
-#define WIFI_PASS "abcd@1234";
+#define WIFI_PASS "abcd@1234"
 
 // Display Settings
 #define SCREEN_WIDTH 128
