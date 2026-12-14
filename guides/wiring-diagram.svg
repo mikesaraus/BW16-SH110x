@@ -1,107 +1,111 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 660" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
-  <!-- background -->
-  <rect x="0" y="0" width="940" height="660" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 700" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="940" height="700" fill="#ffffff"/>
 
   <!-- title -->
-  <text x="470" y="38" text-anchor="middle" font-size="24" font-weight="700" fill="#111827">BW16-SH110x — Wiring Guide</text>
-  <text x="470" y="62" text-anchor="middle" font-size="14" fill="#6b7280">Ai-Thinker BW16 (RTL8720DN) · SH1107 OLED over I²C · 4 push buttons to GND</text>
-
-  <!-- ===================== OLED module ===================== -->
-  <rect x="70" y="150" width="200" height="190" rx="10" fill="#111827" stroke="#000" stroke-width="1"/>
-  <text x="170" y="182" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">OLED 128×128</text>
-  <text x="170" y="202" text-anchor="middle" font-size="12" fill="#9ca3af">SH1107 · I²C 0x3C</text>
-
-  <!-- OLED pins (right edge) -->
-  <g font-size="13" fill="#ffffff" text-anchor="end">
-    <circle cx="270" cy="240" r="4" fill="#ef4444"/><text x="258" y="244">VCC</text>
-    <circle cx="270" cy="270" r="4" fill="#111827" stroke="#9ca3af"/><text x="258" y="274">GND</text>
-    <circle cx="270" cy="300" r="4" fill="#10b981"/><text x="258" y="304">SCL</text>
-    <circle cx="270" cy="330" r="4" fill="#3b82f6"/><text x="258" y="334">SDA</text>
-  </g>
+  <text x="470" y="36" text-anchor="middle" font-size="23" font-weight="700" fill="#111827">BW16-SH110x — Pin Map (BW16 Type-C board)</text>
+  <text x="470" y="60" text-anchor="middle" font-size="14" fill="#6b7280">Highlighted pins are the ones this firmware uses · OLED over I²C · buttons to GND</text>
 
   <!-- ===================== BW16 board ===================== -->
-  <rect x="390" y="120" width="190" height="400" rx="12" fill="#1f2937" stroke="#000" stroke-width="1"/>
-  <text x="485" y="150" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Ai-Thinker</text>
-  <text x="485" y="170" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">BW16</text>
-  <text x="485" y="190" text-anchor="middle" font-size="12" fill="#9ca3af">RTL8720DN</text>
+  <!-- antenna hint -->
+  <rect x="450" y="78" width="60" height="18" fill="#d4af37"/>
+  <!-- board body -->
+  <rect x="405" y="96" width="150" height="470" rx="12" fill="#1f2937" stroke="#000"/>
+  <!-- module shield hint -->
+  <rect x="420" y="110" width="120" height="120" rx="6" fill="#111827" stroke="#374151"/>
+  <text x="480" y="165" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">B&amp;T BW16</text>
+  <text x="480" y="184" text-anchor="middle" font-size="10" fill="#9ca3af">RTL8720DN</text>
+  <!-- USB-C + buttons at bottom -->
+  <rect x="462" y="566" width="36" height="16" rx="3" fill="#6b7280"/>
+  <rect x="418" y="590" width="22" height="22" rx="4" fill="#374151"/><text x="429" y="628" text-anchor="middle" font-size="11" fill="#6b7280">RST</text>
+  <rect x="520" y="590" width="22" height="22" rx="4" fill="#374151"/><text x="531" y="628" text-anchor="middle" font-size="11" fill="#6b7280">Burn</text>
 
-  <!-- board left pins (I2C + power) -->
-  <g font-size="13" fill="#ffffff" text-anchor="start">
-    <circle cx="390" cy="240" r="4" fill="#ef4444"/><text x="402" y="244">3V3</text>
-    <circle cx="390" cy="270" r="4" fill="#111827" stroke="#9ca3af"/><text x="402" y="274">GND</text>
-    <circle cx="390" cy="300" r="4" fill="#10b981"/><text x="402" y="304">PA25 · D7 (SCL)</text>
-    <circle cx="390" cy="330" r="4" fill="#3b82f6"/><text x="402" y="334">PA26 · D8 (SDA)</text>
+  <!-- ===================== LEFT pins ===================== -->
+  <!-- unused labels (grey) -->
+  <g font-size="12" fill="#9ca3af" text-anchor="start">
+    <circle cx="405" cy="120" r="4" fill="#4b5563"/><text x="415" y="124">GND</text>
+    <circle cx="405" cy="160" r="4" fill="#4b5563"/><text x="415" y="164">PA30</text>
+    <circle cx="405" cy="320" r="4" fill="#4b5563"/><text x="415" y="324">PA8</text>
+    <circle cx="405" cy="360" r="4" fill="#4b5563"/><text x="415" y="364">PA7</text>
+    <circle cx="405" cy="400" r="4" fill="#4b5563"/><text x="415" y="404">EN</text>
+    <circle cx="405" cy="520" r="4" fill="#4b5563"/><text x="415" y="524">5V</text>
+  </g>
+  <!-- used labels (white/bold) -->
+  <g font-size="12" font-weight="700" fill="#ffffff" text-anchor="start">
+    <circle cx="405" cy="200" r="5" fill="#f59e0b"/><text x="416" y="204">PA27</text>
+    <circle cx="405" cy="240" r="5" fill="#10b981"/><text x="416" y="244">PA25</text>
+    <circle cx="405" cy="280" r="5" fill="#3b82f6"/><text x="416" y="284">PA26</text>
+    <circle cx="405" cy="440" r="5" fill="#9ca3af"/><text x="416" y="444">GND</text>
+    <circle cx="405" cy="480" r="5" fill="#ef4444"/><text x="416" y="484">3V3</text>
   </g>
 
-  <!-- board right pins (buttons) -->
-  <g font-size="13" fill="#ffffff" text-anchor="end">
-    <circle cx="580" cy="230" r="4" fill="#f59e0b"/><text x="568" y="234">PA27</text>
-    <circle cx="580" cy="285" r="4" fill="#f59e0b"/><text x="568" y="289">PA12</text>
-    <circle cx="580" cy="340" r="4" fill="#f59e0b"/><text x="568" y="344">PA13</text>
-    <circle cx="580" cy="395" r="4" fill="#f59e0b"/><text x="568" y="399">PB3</text>
-    <circle cx="580" cy="470" r="4" fill="#111827" stroke="#9ca3af"/><text x="568" y="474">GND</text>
+  <!-- ===================== RIGHT pins ===================== -->
+  <g font-size="12" fill="#9ca3af" text-anchor="end">
+    <circle cx="555" cy="120" r="4" fill="#4b5563"/><text x="545" y="124">GND</text>
+    <circle cx="555" cy="160" r="4" fill="#4b5563"/><text x="545" y="164">PA15</text>
+    <circle cx="555" cy="200" r="4" fill="#4b5563"/><text x="545" y="204">PA14</text>
+    <circle cx="555" cy="360" r="4" fill="#4b5563"/><text x="545" y="364">PB2</text>
+    <circle cx="555" cy="400" r="4" fill="#4b5563"/><text x="545" y="404">PB1</text>
+    <circle cx="555" cy="480" r="4" fill="#4b5563"/><text x="545" y="484">3V3</text>
+    <circle cx="555" cy="520" r="4" fill="#4b5563"/><text x="545" y="524">5V</text>
+  </g>
+  <g font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">
+    <circle cx="555" cy="240" r="5" fill="#f59e0b"/><text x="544" y="244">PA13</text>
+    <circle cx="555" cy="280" r="5" fill="#f59e0b"/><text x="544" y="284">PA12</text>
+    <circle cx="555" cy="320" r="5" fill="#f59e0b"/><text x="544" y="324">PB3</text>
+    <circle cx="555" cy="440" r="5" fill="#9ca3af"/><text x="544" y="444">GND</text>
   </g>
 
-  <!-- ===================== I2C wires (OLED -> board) ===================== -->
-  <g stroke-width="3" fill="none">
-    <path d="M270 240 H330 V240 H390" stroke="#ef4444"/>                 <!-- VCC -> 3V3 -->
-    <path d="M270 270 H390" stroke="#374151"/>                            <!-- GND -> GND -->
-    <path d="M270 300 H390" stroke="#10b981"/>                            <!-- SCL -> D7 -->
-    <path d="M270 330 H390" stroke="#3b82f6"/>                            <!-- SDA -> D8 -->
-  </g>
-
-  <!-- ===================== Buttons (right side) ===================== -->
-  <!-- GND rail -->
-  <line x1="820" y1="225" x2="820" y2="470" stroke="#374151" stroke-width="3"/>
-  <path d="M580 470 H820" stroke="#374151" stroke-width="3" fill="none"/>
-  <text x="828" y="350" font-size="12" fill="#6b7280" transform="rotate(90 828 350)">common GND</text>
-
-  <g font-size="13" fill="#111827" text-anchor="middle">
+  <!-- ===================== LEFT badges ===================== -->
+  <text x="300" y="175" text-anchor="middle" font-size="12" font-weight="700" fill="#6b7280">OLED + DOWN</text>
+  <g font-size="12.5" font-weight="700" text-anchor="middle">
     <!-- DOWN -->
-    <path d="M580 230 H650" stroke="#f59e0b" stroke-width="3" fill="none"/>
-    <rect x="650" y="215" width="70" height="30" rx="5" fill="#374151"/>
-    <text x="685" y="235" fill="#ffffff">DOWN</text>
-    <path d="M720 230 H820" stroke="#374151" stroke-width="3" fill="none"/>
-    <!-- UP -->
-    <path d="M580 285 H650" stroke="#f59e0b" stroke-width="3" fill="none"/>
-    <rect x="650" y="270" width="70" height="30" rx="5" fill="#374151"/>
-    <text x="685" y="290" fill="#ffffff">UP</text>
-    <path d="M720 285 H820" stroke="#374151" stroke-width="3" fill="none"/>
+    <line x1="385" y1="200" x2="405" y2="200" stroke="#f59e0b" stroke-width="3"/>
+    <rect x="245" y="186" width="140" height="28" rx="6" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="315" y="205" fill="#b45309">Button DOWN</text>
+    <!-- SCL -->
+    <line x1="385" y1="240" x2="405" y2="240" stroke="#10b981" stroke-width="3"/>
+    <rect x="245" y="226" width="140" height="28" rx="6" fill="#ecfdf5" stroke="#10b981"/>
+    <text x="315" y="245" fill="#047857">OLED SCL</text>
+    <!-- SDA -->
+    <line x1="385" y1="280" x2="405" y2="280" stroke="#3b82f6" stroke-width="3"/>
+    <rect x="245" y="266" width="140" height="28" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+    <text x="315" y="285" fill="#1d4ed8">OLED SDA</text>
+    <!-- GND -->
+    <line x1="385" y1="440" x2="405" y2="440" stroke="#9ca3af" stroke-width="3"/>
+    <rect x="245" y="426" width="140" height="28" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+    <text x="315" y="445" fill="#374151">OLED GND</text>
+    <!-- VCC -->
+    <line x1="385" y1="480" x2="405" y2="480" stroke="#ef4444" stroke-width="3"/>
+    <rect x="245" y="466" width="140" height="28" rx="6" fill="#fef2f2" stroke="#ef4444"/>
+    <text x="315" y="485" fill="#b91c1c">OLED VCC → 3V3</text>
+  </g>
+
+  <!-- ===================== RIGHT badges ===================== -->
+  <text x="660" y="215" text-anchor="middle" font-size="12" font-weight="700" fill="#6b7280">Buttons → GND</text>
+  <g font-size="12.5" font-weight="700" text-anchor="middle">
     <!-- OK -->
-    <path d="M580 340 H650" stroke="#f59e0b" stroke-width="3" fill="none"/>
-    <rect x="650" y="325" width="70" height="30" rx="5" fill="#374151"/>
-    <text x="685" y="345" fill="#ffffff">OK</text>
-    <path d="M720 340 H820" stroke="#374151" stroke-width="3" fill="none"/>
+    <line x1="555" y1="240" x2="575" y2="240" stroke="#f59e0b" stroke-width="3"/>
+    <rect x="575" y="226" width="140" height="28" rx="6" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="645" y="245" fill="#b45309">Button OK</text>
+    <!-- UP -->
+    <line x1="555" y1="280" x2="575" y2="280" stroke="#f59e0b" stroke-width="3"/>
+    <rect x="575" y="266" width="140" height="28" rx="6" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="645" y="285" fill="#b45309">Button UP</text>
     <!-- BACK -->
-    <path d="M580 395 H650" stroke="#f59e0b" stroke-width="3" fill="none"/>
-    <rect x="650" y="380" width="70" height="30" rx="5" fill="#374151"/>
-    <text x="685" y="400" fill="#ffffff">BACK</text>
-    <path d="M720 395 H820" stroke="#374151" stroke-width="3" fill="none"/>
+    <line x1="555" y1="320" x2="575" y2="320" stroke="#f59e0b" stroke-width="3"/>
+    <rect x="575" y="306" width="140" height="28" rx="6" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="645" y="325" fill="#b45309">Button BACK</text>
+    <!-- GND -->
+    <line x1="555" y1="440" x2="575" y2="440" stroke="#9ca3af" stroke-width="3"/>
+    <rect x="575" y="426" width="140" height="28" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+    <text x="645" y="445" fill="#374151">Buttons GND</text>
   </g>
 
-  <text x="685" y="430" text-anchor="middle" font-size="11" fill="#6b7280">internal pull-ups · active-low</text>
-
-  <!-- ===================== Pin reference table ===================== -->
-  <text x="70" y="430" font-size="14" font-weight="700" fill="#111827">Pin reference</text>
+  <!-- ===================== notes + legend ===================== -->
   <g font-size="12.5" fill="#374151">
-    <text x="70" y="455">Display SDA → PA26 (D8)</text>
-    <text x="70" y="475">Display SCL → PA25 (D7)</text>
-    <text x="70" y="495">Display VCC → 3V3</text>
-    <text x="70" y="515">Display GND → GND</text>
-    <text x="235" y="455">Button DOWN → PA27</text>
-    <text x="235" y="475">Button UP → PA12</text>
-    <text x="235" y="495">Button OK → PA13</text>
-    <text x="235" y="515">Button BACK → PB3</text>
-  </g>
-
-  <!-- ===================== Legend ===================== -->
-  <g font-size="12" fill="#374151">
-    <rect x="70" y="560" width="800" height="70" rx="8" fill="#f9fafb" stroke="#e5e7eb"/>
-    <text x="90" y="585" font-weight="700" fill="#111827">Legend</text>
-    <line x1="90" y1="605" x2="120" y2="605" stroke="#ef4444" stroke-width="3"/><text x="128" y="609">VCC / 3V3</text>
-    <line x1="220" y1="605" x2="250" y2="605" stroke="#3b82f6" stroke-width="3"/><text x="258" y="609">SDA (data)</text>
-    <line x1="360" y1="605" x2="390" y2="605" stroke="#10b981" stroke-width="3"/><text x="398" y="609">SCL (clock)</text>
-    <line x1="500" y1="605" x2="530" y2="605" stroke="#374151" stroke-width="3"/><text x="538" y="609">GND</text>
-    <line x1="610" y1="605" x2="640" y2="605" stroke="#f59e0b" stroke-width="3"/><text x="648" y="609">button → GPIO</text>
+    <rect x="70" y="600" width="800" height="78" rx="8" fill="#f9fafb" stroke="#e5e7eb"/>
+    <text x="88" y="624" font-weight="700" fill="#111827">Notes</text>
+    <text x="88" y="645">• Display: I²C on the default Wire bus — SDA = PA26, SCL = PA25, VCC = 3V3, GND = GND.</text>
+    <text x="88" y="665">• Buttons: each connects its pin → GND. Internal pull-ups (active-low), so no external resistors. Any GND / 3V3 pin on the board works.</text>
   </g>
 </svg>
