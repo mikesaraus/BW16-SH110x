@@ -1,3 +1,11 @@
 .DS_Store
 .vscode
 
+# Local WiFi credentials — never commit (see BW16-SH110x/Secrets.example.h)
+Secrets.h
+BW16-SH110x/Secrets.h
+
+# Firmware images built locally may contain your credentials in plaintext.
+# Only the credential-free bin/km0_km4_image2_ap.bin is committed.
+bin/km0_km4_image2.bin
+build/

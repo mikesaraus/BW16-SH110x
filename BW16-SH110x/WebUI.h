@@ -9,6 +9,7 @@
 #include "WiFi.h"
 #include "WiFiServer.h"
 #include "WiFiClient.h"
+#include <AmebaMDNS.h>
 #include "Button.h"
 
 volatile bool web_only = false;
@@ -630,7 +631,46 @@ void web_setup() {
   pinMode(LED_G, OUTPUT);
   pinMode(LED_B, OUTPUT);
   DEBUG_SER_INIT();
-  WiFi.apbegin(ssid, pass, (char *)String(current_channel).c_str());
+
+  // Station mode is enabled only when STA_SSID is set (see Secrets.h).
+  bool sta_connected = false;
+  if (strlen(STA_SSID) > 0) {
+    Serial.print("Joining WiFi: ");
+    Serial.println(STA_SSID);
+    int tries = 0;
+    int wifi_status = WiFi.begin((char *)STA_SSID, STA_PASS);
+    while (wifi_status != WL_CONNECTED && ++tries < 3) {
+      delay(1000);
+      wifi_status = WiFi.begin((char *)STA_SSID, STA_PASS);
+    }
+    sta_connected = (wifi_status == WL_CONNECTED);
+  }
+
+  if (sta_connected) {
+    uint8_t mac[6];
+    WiFi.macAddress(mac);
+    char macbuf[18];
+    snprintf(macbuf, sizeof(macbuf), "%02X:%02X:%02X:%02X:%02X:%02X",
+             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    Serial.print("STA connected   IP: ");
+    Serial.print(WiFi.localIP());
+    Serial.print("   MAC: ");
+    Serial.println(macbuf);
+    Serial.print("Reserve this MAC on your router for a static IP. mDNS: ");
+    Serial.print(STA_HOSTNAME);
+    Serial.println(".local");
+    // Advertise an HTTP service over mDNS (best-effort discovery).
+    MDNS.begin();
+    MDNSService *mdns_http = new MDNSService((char *)STA_HOSTNAME,
+                                             (char *)"_http._tcp",
+                                             (char *)"local", 80);
+    MDNS.registerService(*mdns_http);
+  } else {
+    if (strlen(STA_SSID) > 0) {
+      Serial.println("STA connect failed - falling back to AP mode");
+    }
+    WiFi.apbegin(ssid, pass, (char *)String(current_channel).c_str());
+  }
 
   scanNetworks();
 

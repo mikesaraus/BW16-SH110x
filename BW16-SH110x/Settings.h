@@ -1,9 +1,27 @@
 // Headers Title
 #define BW_TITLE "BW16-SH110x"
 
-// Wifi Settings
+// Wifi Settings (the device's OWN access point, used in AP / fallback mode)
 #define WIFI_SSID "PLDTHOMEFIBR0x3a"
 #define WIFI_PASS "abcd@1234"
+
+// Station (client) mode — optional. Copy Secrets.example.h to Secrets.h and
+// fill in your home WiFi to make the board join your network instead. If
+// Secrets.h is absent, STA stays disabled and the board runs in AP mode.
+#if defined(__has_include)
+#  if __has_include("Secrets.h")
+#    include "Secrets.h"
+#  endif
+#endif
+#ifndef STA_SSID
+#  define STA_SSID ""
+#endif
+#ifndef STA_PASS
+#  define STA_PASS ""
+#endif
+#ifndef STA_HOSTNAME
+#  define STA_HOSTNAME "bw16"
+#endif
 
 // Display Settings
 #define SCREEN_WIDTH 128
