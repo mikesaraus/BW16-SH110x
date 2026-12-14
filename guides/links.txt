@@ -1,0 +1,10 @@
+Additional Board: (Install BW16)
+https://raw.githubusercontent.com/Ameba-AIoT/ameba-arduino-d/master/Arduino_package/package_realtek_amebad_index.json
+Local copy: package_realtek_amebad_index.json  (this folder)
+
+Image Tool for Windows (AmebaD MP ImageTool v2.5.10):
+https://github.com/Ameba-AIoT/ameba-arduino-d/blob/master/Ameba_misc/Image_Releated/Arduino_MP_ImageTool_1_N_2.5.10.zip
+Local copy: Arduino_MP_ImageTool_1_N_2.5.10.zip  (this folder)
+
+(Old links are dead - the ambiot/ambd_sdk repo moved to the Ameba-AIoT org and the
+tool now lives in ameba-arduino-d under Ameba_misc/Image_Releated/)
