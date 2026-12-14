@@ -24,6 +24,11 @@ Zip contents: `Ameba_1-N_MP_ImageTool.exe`, `Floaders/floader_rtl872xd.bin`, `Se
 - **Note:** the old `ambiot/ambd_sdk` ImageTool link is dead — that repo moved to the
   **Ameba-AIoT** org.
 
+## `links.txt`
+
+The upstream download links (board index + ImageTool), with pointers to the local
+copies above. Moved here from the repo root.
+
 ---
 
 These are third-party tools from Realtek / Ameba-AIoT, bundled here for convenience;
