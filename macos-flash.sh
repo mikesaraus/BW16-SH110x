@@ -18,7 +18,12 @@ SKETCH_DIR="$(cd "$(dirname "$0")" && pwd)/BW16-SH110x"
 if [[ $# -ge 1 ]]; then
   PORT="$1"
 else
-  mapfile -t PORTS < <(ls /dev/cu.usbserial-* 2>/dev/null || true)
+  # Build the list with a plain glob (macOS ships Bash 3.2, which has no
+  # mapfile). If the glob doesn't match, the literal pattern won't -e exist.
+  PORTS=()
+  for p in /dev/cu.usbserial-*; do
+    [[ -e "$p" ]] && PORTS+=("$p")
+  done
   if [[ ${#PORTS[@]} -eq 0 ]]; then
     echo "No /dev/cu.usbserial-* port found. Is the board plugged in?" >&2
     exit 1
