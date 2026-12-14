@@ -126,6 +126,8 @@ If a flasher shows a **"wait 5s" countdown**, do the combo **during** that count
 
    ![ImageTool_Amebad Configuration](screenshot-imager-tool-config.png)
 
+   > **Note:** the screenshot shows ImageTool **v2.3.2**; the current version is **v2.5.10**, bundled at [`guides/Arduino_MP_ImageTool_1_N_2.5.10.zip`](guides/Arduino_MP_ImageTool_1_N_2.5.10.zip) (run `Ameba_1-N_MP_ImageTool.exe`). The layout and steps are the same. See [`guides/`](guides/) for offline copies of the ImageTool and the board-index JSON.
+
 ### Flashing on macOS (arduino-cli)
 
 macOS's built-in CH340 driver **cannot set the default 1,500,000 baud** the Ameba tool uses (you'll see `setattr stage 1 failed`). Use the board's **921600** upload-speed option instead — that rate works.
