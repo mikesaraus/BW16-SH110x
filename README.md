@@ -15,7 +15,8 @@ A WiFi deauther and network tool for the Realtek Ameba D (RTL8720DN / Ai-Thinker
 - **Attacks:** Deauth, All-Deauth, Beacon flood, Authentication flood, Association flood
 - **WiFi scanning** with channel/RSSI/BSSID
 - **Continuous, full-rate deauth** (no artificial throttle — see *Notes on behavior*)
-- **Prebuilt binaries** in `bin/` for quick flashing with Realtek's ImageTool
+- **Station or AP mode** — broadcast its own AP (default) or join your WiFi for LAN control (see *Station mode*)
+- **Prebuilt AP binary** `bin/km0_km4_image2_ap.bin` for quick flashing with Realtek's ImageTool
 
 ---
 
@@ -33,12 +34,13 @@ A WiFi deauther and network tool for the Realtek Ameba D (RTL8720DN / Ai-Thinker
 | Path | What it is |
 |---|---|
 | `BW16-SH110x/BW16-SH110x.ino` | Sketch entry point (`setup()` / `loop()`) |
-| `BW16-SH110x/Settings.h` | AP SSID/password, display size, button pins |
-| `BW16-SH110x/WebUI.h` | HTTP server, scan, attack dispatch, frame flood loop |
+| `BW16-SH110x/Settings.h` | AP SSID/password, button pins, station-mode defaults |
+| `BW16-SH110x/Secrets.example.h` | Template for `Secrets.h` (git-ignored) — your home WiFi login |
+| `BW16-SH110x/WebUI.h` | HTTP server, STA/AP bring-up, scan, attack dispatch, frame flood loop |
 | `BW16-SH110x/Display.h` | OLED menus and button navigation |
 | `BW16-SH110x/wifi_cust_tx.{h,cpp}` | Raw 802.11 frame builders (deauth/beacon/auth/assoc) |
 | `BW16-SH110x/libraries/` | Bundled Adafruit GFX / SH110X / BusIO libraries |
-| `bin/` | Prebuilt flash images (boot loaders + application image) |
+| `bin/` | Prebuilt flash images — boot loaders + `km0_km4_image2_ap.bin` (AP-mode, no credentials) |
 
 ---
 
@@ -52,6 +54,32 @@ Edit `BW16-SH110x/Settings.h` before building:
 ```
 
 When running in WebUI mode the device hosts its own access point; join it and browse to the device (Ameba softAP default is typically **`http://192.168.1.1`**).
+
+### Station mode — join your own WiFi (optional)
+
+By default the board **broadcasts its own AP**. To make it **join your home network** instead (so you can reach the WebUI from any device on your LAN):
+
+1. Copy the template to a git-ignored secrets file:
+   ```bash
+   cp BW16-SH110x/Secrets.example.h BW16-SH110x/Secrets.h
+   ```
+2. Fill in your WiFi in `BW16-SH110x/Secrets.h`:
+   ```c
+   #define STA_SSID "YourHomeWiFi"
+   #define STA_PASS "YourWiFiPassword"
+   #define STA_HOSTNAME "bw16"
+   ```
+3. Build and flash. On boot the board joins your WiFi; if it can't connect it **falls back to AP mode**, so you're never locked out (important if you have no display).
+
+**Finding it on your network:** on boot the board prints its **IP and MAC** to serial at 115200:
+```
+STA connected   IP: 192.168.1.50   MAC: AA:BB:CC:DD:EE:FF
+```
+Use that **MAC** to set a **static DHCP reservation** on your router (e.g. OpenWRT → Network → DHCP/Static Leases), then reach the WebUI at the reserved IP — and your router can give it a hostname. The board also advertises an mDNS `_http._tcp` service named `STA_HOSTNAME`; `http://bw16.local` works on clients that support mDNS host resolution, but **the router reservation is the reliable way in.**
+
+> **Security:** never commit `Secrets.h` — it's git-ignored. A firmware `.bin` built with real credentials stores the password **in plaintext**, so don't commit or share such a binary. Only the credential-free `bin/km0_km4_image2_ap.bin` is committed; a local build (default name `km0_km4_image2.bin`) is git-ignored.
+
+> **Heads-up (single radio):** during an active deauth the board hops channels and **drops off your LAN**, so the WebUI is unreachable mid-attack. Stop the attack (or reboot) to get it back.
 
 ---
 
@@ -68,13 +96,13 @@ When running in WebUI mode the device hosts its own access point; join it and br
 
 ## 2. Flashing
 
-The two `*_boot_all.bin` files are bootloaders and rarely change. The firmware you edit lives in the **application image** (`km0_km4_image2.bin`). Flash layout:
+The two `*_boot_all.bin` files are bootloaders and rarely change. The firmware you edit lives in the **application image** at `0x08006000`. The repo ships a ready-to-flash, credential-free AP build as **`bin/km0_km4_image2_ap.bin`**; a build you make yourself is output as `km0_km4_image2.bin`. Flash layout:
 
 | Image | Address | File |
 |---|---|---|
 | KM0 boot | `0x08000000` | `km0_boot_all.bin` |
 | KM4 boot | `0x08004000` | `km4_boot_all.bin` |
-| **Application** | `0x08006000` | **`km0_km4_image2.bin`** |
+| **Application** | `0x08006000` | **`km0_km4_image2_ap.bin`** (committed) / `km0_km4_image2.bin` (your build) |
 
 ### Entering download (UART) mode
 
@@ -93,7 +121,7 @@ If a flasher shows a **"wait 5s" countdown**, do the combo **during** that count
 ### Flashing on Windows — ImageTool (prebuilt bins)
 
 1. Open **ImageTool_Amebad**, Chip Select **AmebaD(8721d)**, pick your COM port, Baudrate **1500000**.
-2. Load the three images at the addresses in the table above (use the fresh `bin/km0_km4_image2.bin` for the application row).
+2. Load the three images at the addresses in the table above (use `bin/km0_km4_image2_ap.bin`, or your own build, for the application row).
 3. Click **Download**, then enter download mode on the board.
 
    ![ImageTool_Amebad Configuration](screenshot-imager-tool-config.png)
@@ -139,6 +167,7 @@ Then tap **RST** (alone) to boot the new firmware.
 ## Usage
 
 - **WebUI mode (default):** join the device's AP, open `http://192.168.1.1`, scan, pick target(s), and start an attack. Use **Stop** to end it.
+- **Station mode (if configured):** the board is on your LAN — open the WebUI at its reserved IP (or `http://bw16.local` where mDNS works). Same controls. The WebUI drops out during an active deauth (single radio); stop or reboot to get it back.
 - **Display mode:** with an SH110x OLED attached, use the onboard buttons to scan and launch attacks. Press **Back** at the home screen to toggle modes.
 
 ### Notes on behavior
@@ -155,7 +184,9 @@ Then tap **RST** (alone) to boot the new firmware.
 | `setattr stage 1 failed` on macOS | Built-in CH340 driver can't set 1500000 baud → flash with `UploadBaudrate=921600`. |
 | `error: Enter Uart Download Mode` | Board wasn't in download mode when the tool flooded → do the DL/RST combo during the 5-second countdown. |
 | No `/dev/cu.usbserial-*` (macOS) / no COM port (Windows) | Charge-only cable, bad connector, or missing CH340 driver. Try another **data** cable, a direct port, and (Windows) install the CH340 driver. |
-| Deauth "runs" but target never drops | You're on an old build — ensure the throttle-free firmware is flashed (`bin/km0_km4_image2.bin`, or rebuild from source). |
+| Deauth "runs" but target never drops | You're on an old build — ensure the throttle-free firmware is flashed (`bin/km0_km4_image2_ap.bin`, or rebuild from source). |
+| Can't reach `http://bw16.local` | The device mDNS advertises a service, not a hostname on every client. Use the router-reserved IP (by the MAC printed on serial at 115200). |
+| Board stays on its own AP after setting `Secrets.h` | STA connect failed (wrong SSID/password, or the network is out of range) → it fell back to AP. Check the serial log at 115200 and verify the credentials. |
 
 ---
 
