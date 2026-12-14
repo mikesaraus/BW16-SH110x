@@ -46,6 +46,14 @@ int send_delay = 5;
 bool isDeauthing = false;
 bool led = true;
 
+// Station-mode auto-reconnect state. A scan or an attack hops the single
+// radio off your WiFi channel and drops the station; there is no hardware
+// auto-rejoin, so we poll the link and call WiFi.begin() again when it is
+// down (and we are not mid-attack). sta_mode is set once we join at boot.
+bool sta_mode = false;
+unsigned long last_sta_check = 0;
+const unsigned long STA_CHECK_INTERVAL = 5000;  // ms between rejoin attempts
+
 rtw_result_t scanResultHandler(rtw_scan_handler_result_t *scan_result) {
   rtw_scan_result_t *record;
   if (scan_result->scan_complete == 0) {
@@ -647,6 +655,7 @@ void web_setup() {
   }
 
   if (sta_connected) {
+    sta_mode = true;   // enable the auto-reconnect watchdog (sta_maintain)
     uint8_t mac[6];
     WiFi.macAddress(mac);
     char macbuf[18];
@@ -672,7 +681,16 @@ void web_setup() {
     WiFi.apbegin(ssid, pass, (char *)String(current_channel).c_str());
   }
 
-  scanNetworks();
+  // In station mode, skip the boot-time scan. On this single-radio chip a
+  // full scan drags the antenna across all channels for 5s (see
+  // scanNetworks()), which pulls the station off your home channel right
+  // after it connects and leaves it unreachable (no ping, no WebUI). The
+  // target list is populated on demand instead (WebUI /rescan, or the
+  // display's Scan menu) when you actually need it. AP mode keeps the
+  // original behavior.
+  if (!sta_connected) {
+    scanNetworks();
+  }
 
 #ifdef DEBUG
   for (uint i = 0; i < scan_results.size(); i++) {
@@ -749,9 +767,12 @@ void flood_web(int mode){
     if (current_ch_idx >= chs_idx.size()) {
       current_ch_idx=0;
     }
+    // Return to the home channel only after an actual attack hop cycle.
+    // Doing this unconditionally (as before) forced the radio to
+    // current_channel (=1) on every loop, which permanently broke a
+    // station-mode link whenever your router was on another channel.
+    wext_set_channel(WLAN0_NAME, current_channel);
   }
-
-  wext_set_channel(WLAN0_NAME, current_channel);  
 }
 int selectedNum = 0;
 
@@ -778,7 +799,25 @@ void web_attack(int state, String request, String path){
   }
 }
 
+// Keep the station link alive. Called every loop; cheap until the 5s timer
+// elapses. Never touches the radio during an attack (the attack owns it).
+void sta_maintain(){
+  if (!sta_mode) return;            // only in station mode
+  if (isDeauthing) return;          // don't fight an active attack for the radio
+  if (millis() - last_sta_check < STA_CHECK_INTERVAL) return;
+  last_sta_check = millis();
+  if (WiFi.status() == WL_CONNECTED) return;   // link is healthy
+  Serial.println("STA link down - rejoining WiFi...");
+  if (WiFi.begin((char *)STA_SSID, STA_PASS) == WL_CONNECTED) {
+    Serial.print("STA reconnected   IP: ");
+    Serial.println(WiFi.localIP());
+  } else {
+    Serial.println("STA rejoin failed; will retry");
+  }
+}
+
 void web_stable(){
+  sta_maintain();
   WiFiClient client = server.available();
 
   if (client.connected()){
