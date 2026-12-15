@@ -537,6 +537,18 @@ void handleRoot(WiFiClient &client) {
         button:active,
         input[type=submit]:active { transform: none; }
       }
+      .danger {
+        background: #3a2326;
+        border-left: solid #F04747 5px;
+        border-radius: 3px;
+        padding: .6em 1em;
+        margin: .6em 0;
+        color: #f0b3b3;
+        font-size: .85rem;
+        max-width: 60ch;
+      }
+      .danger code { color: #fff; }
+      #fwProgress { width: 100%; height: 18px; margin: .4em 0; }
     </style>
   </head>
   <body>
@@ -716,11 +728,46 @@ void handleRoot(WiFiClient &client) {
           </form>
         </div>
       </div>
+    <h2>Firmware Update (OTA)</h2>
+      <div class="danger">
+        <strong>Warning:</strong> upload only a <code>km0_km4_image2.bin</code> built from this firmware. A wrong file or a build without OTA support will need a USB re-flash to recover. The device reboots and drops offline for about 10 seconds. A failed or interrupted upload is safe &mdash; the current firmware keeps running.
+      </div>
+      <div class="button-container field">
+        <label for="fwFile">Firmware image (.bin)</label>
+        <input id="fwFile" type="file" accept=".bin">
+        <button type="button" id="fwFlash">Flash firmware</button>
+      </div>
+      <progress id="fwProgress" value="0" max="100" style="display:none"></progress>
+      <p id="fwStatus" role="status" class="hint"></p>
   </div>
   <script>
   (function(){
     function el(id){ return document.getElementById(id); }
     function setText(id,v){ var e=el(id); if(e){ e.textContent=v; } }
+    function otaSum(bytes){var s=0;for(var i=0;i<bytes.length;i++){s=(s+bytes[i])>>>0;}return s;}
+    function flashFirmware(){
+      var f = el('fwFile'), status = el('fwStatus'), prog = el('fwProgress'), btn = el('fwFlash');
+      if(!f || !f.files || !f.files.length){ status.textContent = 'Choose a .bin file first.'; return; }
+      var reader = new FileReader();
+      reader.onload = function(){
+        var bytes = new Uint8Array(reader.result);
+        var len = bytes.length, sum = otaSum(bytes);
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/ota?len=' + len + '&sum=' + sum);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        btn.disabled = true; prog.style.display = 'block'; prog.value = 0;
+        status.textContent = 'Uploading ' + len + ' bytes...';
+        xhr.upload.onprogress = function(e){ if(e.lengthComputable){ prog.value = Math.round(e.loaded * 100 / e.total); } };
+        xhr.onload = function(){
+          if(xhr.status === 200){ prog.value = 100; status.textContent = 'Update written. Device is rebooting - reconnect in about 10 seconds.'; }
+          else { btn.disabled = false; status.textContent = 'Update failed: ' + (xhr.responseText || ('HTTP ' + xhr.status)); }
+        };
+        xhr.onerror = function(){ btn.disabled = false; status.textContent = 'Connection lost. If the upload had finished the device is rebooting (reconnect in ~10 s); otherwise retry.'; };
+        xhr.send(bytes);
+      };
+      reader.onerror = function(){ status.textContent = 'Could not read the file.'; };
+      reader.readAsArrayBuffer(f.files[0]);
+    }
     function modeName(m){ return ({1:'Deauth',2:'Beacon',3:'Authentication',4:'Association'})[m] || '-'; }
     function render(s){
       setText('d-status', s.running ? ('Running (' + modeName(s.mode) + ')') : 'Stopped');
@@ -781,6 +828,8 @@ void handleRoot(WiFiClient &client) {
           if(b){ b.value = 'Scanning...'; b.disabled = true; }
         });
       }
+      var fw = el('fwFlash');
+      if(fw){ fw.addEventListener('click', flashFirmware); }
     });
   })();
   </script>
