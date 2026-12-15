@@ -11,6 +11,7 @@
 #include "WiFiClient.h"
 #include <AmebaMDNS.h>
 #include "Button.h"
+#include "OTA_Update.h"
 
 volatile bool web_only = false;
 
@@ -159,7 +160,7 @@ void handleRoot(WiFiClient &client) {
   <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=0.8, minimal-ui">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#36393E">
     <title>)" + String(BW_TITLE_STR) + R"( - WebUI</title>
     <style>
@@ -456,6 +457,86 @@ void handleRoot(WiFiClient &client) {
         display: block;
         width: calc(100vw - 35px);
       }
+      /* --- usability additions --- */
+      * { box-sizing: border-box; }
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        margin: .4em 0;
+      }
+      .linkbtn {
+        height: 30px;
+        line-height: 30px;
+        font-size: 10px;
+        padding: 0 12px;
+        background: #2f3136;
+        color: #bfbfbf;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: .08rem;
+      }
+      .linkbtn:hover { background: #42444a; }
+      .table-wrap { width: 100%; overflow-x: auto; }
+      .empty {
+        text-align: center;
+        color: #9aa0a6;
+        padding: 16px 8px;
+        font-style: italic;
+      }
+      .hint {
+        color: #9aa0a6;
+        font-size: .82rem;
+        margin: .3em 0 1em;
+        max-width: 60ch;
+      }
+      .run-banner {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: none;
+        align-items: center;
+        gap: 10px;
+        background: #2f3136;
+        border-left: solid #20c20e 5px;
+        border-radius: 3px;
+        padding: .5em 1em;
+        margin: .6em 0;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #43B581;
+        animation: pulse 1.2s infinite;
+      }
+      @keyframes pulse {
+        0% { opacity: .35; }
+        50% { opacity: 1; }
+        100% { opacity: .35; }
+      }
+      .field { align-items: flex-start; }
+      .field label {
+        font-size: .72rem;
+        letter-spacing: .06rem;
+        text-transform: uppercase;
+        color: #9aa0a6;
+      }
+      :focus-visible {
+        outline: 2px solid #20c20e;
+        outline-offset: 2px;
+      }
+      @media (max-width: 480px) {
+        h3 { width: auto; }
+        .attack-row { flex-wrap: wrap; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dot { animation: none; }
+        button:active,
+        input[type=submit]:active { transform: none; }
+      }
     </style>
   </head>
   <body>
@@ -463,28 +544,33 @@ void handleRoot(WiFiClient &client) {
     <h1 class="bold">)" + String(BW_TITLE_STR) + R"(</h1>
       <div class="right">
         <div class="button-container">
-          <form method="post" action="/rescan">
+          <form id="rescanForm" method="post" action="/rescan">
               <input type="submit" value="Rescan Network">
-          </form>
-          <form method="post" action="/refresh">
-              <input type="submit" value="Refresh page">
           </form>
         </div>
       </div>
-      
-      <form method="post" action="/perform_attack">
+      <div id="runbanner" class="run-banner" role="status">
+        <span class="dot" aria-hidden="true"></span>
+        <span><strong>Attack running</strong> &mdash; <span id="run-mode">-</span></span>
+      </div>
+
+      <form id="attackForm" method="post" action="/perform_attack">
       <h2>Access Points: )" + String(scan_results.size()) + R"(</h2>
       <div class="centered">
-        <h3 class="bold">5 GHz networks</h3> 
+        <h3 class="bold">5 GHz networks</h3>
       </div>
-        <table>
+      <div class="toolbar">
+        <button type="button" class="linkbtn" data-band="tbl5" data-act="all">Select all</button>
+        <button type="button" class="linkbtn" data-band="tbl5" data-act="none">Clear</button>
+      </div>
+      <div class="table-wrap">
+        <table id="tbl5">
           <tr>
             <th>SSID</th>
             <th class='tdFixed'>CH</th>
             <th>BSSID</th>
-            <th>RSSI</th>
-            <th class='tdFixed'></th>
-            <th class='selectColumn'></th>
+            <th>Signal</th>
+            <th class='selectColumn'>Pick</th>
           </tr>
   )" +
   // Insert 5 GHz network list
@@ -506,25 +592,31 @@ void handleRoot(WiFiClient &client) {
           html += "<td class='tdFixed'>" + String(scan_results[i].channel) + "</td>";
           html += "<td>" + scan_results[i].bssid_str + "</td>";
           html += "<td class='tdMeter'><div class='meter_background'> <div class='meter_forground " + String(color) + "' style='width: " + String(width) + "%'><div class='meter_value'>" + String(scan_results[i].rssi) + "</div></div></div></td>";
-          html += "<td><label class='checkBoxContainer'><input type='checkbox' name='network' value='" + String(i) + "'><span class='checkmark'></span></label></td>";
+          html += "<td><label class='checkBoxContainer'><input type='checkbox' class='netbox' name='network' value='" + String(i) + "' aria-label='Select " + scan_results[i].bssid_str + "'><span class='checkmark'></span></label></td>";
           html += "</tr>";
         }
       }
+      if (html.length() == 0) html = "<tr><td colspan='5' class='empty'>No networks in this band. Tap Rescan.</td></tr>";
       return html;
     })()
   + R"(
         </table>
-        <div class="centered">
-          <h3 class="bold">2.4 GHz networks</h3> 
         </div>
-          <table>
+        <div class="centered">
+          <h3 class="bold">2.4 GHz networks</h3>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="linkbtn" data-band="tbl24" data-act="all">Select all</button>
+          <button type="button" class="linkbtn" data-band="tbl24" data-act="none">Clear</button>
+        </div>
+        <div class="table-wrap">
+          <table id="tbl24">
             <tr>
               <th>SSID</th>
               <th class='tdFixed'>CH</th>
               <th>BSSID</th>
-              <th>RSSI</th>
-              <th class='tdFixed'></th>
-              <th class='selectColumn'></th>
+              <th>Signal</th>
+              <th class='selectColumn'>Pick</th>
             </tr>
   )" +
   // Insert 2.4 GHz network list
@@ -546,24 +638,22 @@ void handleRoot(WiFiClient &client) {
           html += "<td class='tdFixed'>" + String(scan_results[i].channel) + "</td>";
           html += "<td>" + scan_results[i].bssid_str + "</td>";
           html += "<td class='tdMeter'><div class='meter_background'> <div class='meter_forground " + String(color) + "' style='width: " + String(width) + "%'><div class='meter_value'>" + String(scan_results[i].rssi) + "</div></div></div></td>";
-          html += "<td><label class='checkBoxContainer'><input type='checkbox' name='network' value='" + String(i) + "'><span class='checkmark'></span></label></td>";
+          html += "<td><label class='checkBoxContainer'><input type='checkbox' class='netbox' name='network' value='" + String(i) + "' aria-label='Select " + scan_results[i].bssid_str + "'><span class='checkmark'></span></label></td>";
           html += "</tr>";
         }
       }
+      if (html.length() == 0) html = "<tr><td colspan='5' class='empty'>No networks in this band. Tap Rescan.</td></tr>";
       return html;
     })()
   + R"(
         </table>
+        </div>
+        <p class="hint">Pick targets above, then choose an action. Deauth kicks clients off the selected APs. Authentication and Association flood the AP with fake clients (best on 2.4 GHz). Beacon broadcasts spoofed networks.</p>
         <div class="right">
           <div class="attack-buttons">
             <div class="attack-row">
               <input type="submit" value="Deauth" name="action_type">
             </div>
-          </div>
-        </div>
-        
-        <div class="right">
-          <div class="attack-buttons">
             <div class="attack-row">
               <input type="submit" value="Authentication" name="action_type">
               <input type="submit" value="Association" name="action_type">
@@ -572,39 +662,44 @@ void handleRoot(WiFiClient &client) {
           </div>
         </div>
       </form>
-      <div class="right")" + String(!isDeauthing ? " style=\"display: none\"" : "") + R"(>
-        <form method="post" action="/stop">
+      <div id="stopwrap" class="right")" + String(!isDeauthing ? " style=\"display: none\"" : "") + R"(>
+        <form class="ajax" method="post" action="/stop">
           <div class="button-container">
-            <input type="submit" value="Stop" class="attack-stop">
+            <input type="submit" value="Stop attack" class="attack-stop">
           </div>
         </form>
       </div>
 
       <h2>Dashboard</h2>
-    <table>
-      <tr><th>State</th><th>Current Value</th></tr>
+    <div class="table-wrap">
+    <table aria-live="polite">
+      <tr><th>State</th><th>Current value</th></tr>
   )" +
-  "<tr><td>Status Attack</td><td>" + String(isDeauthing ? "Running" : "Stopped") + "</th></tr>" +
-  "<tr><td>LED Enabled</td><td>" + String(led ? "Yes" : "No") + "</th></tr>" +
-  "<tr><td>Frame Sent</td><td>" + String(sent_frames) + "</th></tr>" +
-  "<tr><td>Send Delay</td><td>" + String(send_delay) + "</th></tr>" +
-  "<tr><td>Number of frames send each time</td><td>" + String(frames_per_deauth) + "</th></tr>" +
+  "<tr><td>Status</td><td id=\"d-status\">" + String(isDeauthing ? "Running" : "Stopped") + "</td></tr>" +
+  "<tr><td>LED enabled</td><td id=\"d-led\">" + String(led ? "Yes" : "No") + "</td></tr>" +
+  "<tr><td>Frames sent</td><td id=\"d-frames\">" + String(sent_frames) + "</td></tr>" +
+  "<tr><td>Send delay (ms)</td><td id=\"d-delay\">" + String(send_delay) + "</td></tr>" +
+  "<tr><td>Frames each pass</td><td id=\"d-per\">" + String(frames_per_deauth) + "</td></tr>" +
+  "<tr><td>Access points</td><td id=\"d-aps\">" + String(scan_results.size()) + "</td></tr>" +
   R"(
     </table>
+    </div>
     <h2>Setup</h2>
       <div class="right">
         <div class="button-double">
-          <form method="post" action="/setframes">
-            <div class="button-container">
-              <input class="longInput" type="text" name="frames" placeholder="Number of frames">
+          <form class="ajax" method="post" action="/setframes">
+            <div class="button-container field">
+              <label for="frames">Frames each pass</label>
+              <input id="frames" class="longInput" type="number" min="1" max="1000" name="frames" placeholder="e.g. 5">
               <input type="submit" value="Set frames">
             </div>
           </form>
 
-          <form method="post" action="/setdelay">
-            <div class="button-container">
-              <input class="longInput" type="text" name="delay" placeholder="Send frames delay">
-              <input type="submit" value="Set delay  ">
+          <form class="ajax" method="post" action="/setdelay">
+            <div class="button-container field">
+              <label for="delay">Send delay (ms)</label>
+              <input id="delay" class="longInput" type="number" min="0" max="5000" name="delay" placeholder="e.g. 5">
+              <input type="submit" value="Set delay">
             </div>
           </form>
         </div>
@@ -612,16 +707,83 @@ void handleRoot(WiFiClient &client) {
     <h2>LED Options</h2>
       <div class="right">
         <div class="button-container">
-          <form method="post" action="/led_enable">
+          <form class="ajax" method="post" action="/led_enable">
               <input class="green" type="submit" value="Turn on LED">
           </form>
 
-          <form method="post" action="/led_disable">
+          <form class="ajax" method="post" action="/led_disable">
               <input class="red" type="submit" value="Turn off LED">
           </form>
         </div>
       </div>
   </div>
+  <script>
+  (function(){
+    function el(id){ return document.getElementById(id); }
+    function setText(id,v){ var e=el(id); if(e){ e.textContent=v; } }
+    function modeName(m){ return ({1:'Deauth',2:'Beacon',3:'Authentication',4:'Association'})[m] || '-'; }
+    function render(s){
+      setText('d-status', s.running ? ('Running (' + modeName(s.mode) + ')') : 'Stopped');
+      setText('d-led', s.led ? 'Yes' : 'No');
+      setText('d-frames', (s.frames || 0).toLocaleString());
+      setText('d-delay', s.delay);
+      setText('d-per', s.per);
+      setText('d-aps', s.aps);
+      setText('run-mode', modeName(s.mode));
+      var b = el('runbanner'); if(b){ b.style.display = s.running ? 'flex' : 'none'; }
+      var st = el('stopwrap'); if(st){ st.style.display = s.running ? 'block' : 'none'; }
+    }
+    function poll(){
+      fetch('/status', {cache:'no-store'})
+        .then(function(r){ return r.json(); })
+        .then(render)
+        .catch(function(){});
+    }
+    function ajax(form, extra){
+      var data = new URLSearchParams(new FormData(form));
+      if(extra){ for(var k in extra){ data.set(k, extra[k]); } }
+      return fetch(form.getAttribute('action'), {method:'POST', body:data, redirect:'manual'})
+        .then(poll).catch(function(){});
+    }
+    document.addEventListener('DOMContentLoaded', function(){
+      poll();
+      setInterval(poll, 1500);
+      var lastAction = 'Deauth';
+      document.querySelectorAll('[name=action_type]').forEach(function(btn){
+        btn.addEventListener('click', function(){ lastAction = btn.value; });
+      });
+      var af = el('attackForm');
+      if(af){
+        af.addEventListener('submit', function(e){
+          e.preventDefault();
+          if(!af.querySelector('.netbox:checked')){
+            alert('Select at least one network first.');
+            return;
+          }
+          ajax(af, {action_type:lastAction});
+        });
+      }
+      document.querySelectorAll('form.ajax').forEach(function(f){
+        f.addEventListener('submit', function(e){ e.preventDefault(); ajax(f); });
+      });
+      document.querySelectorAll('[data-band]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var tbl = el(btn.getAttribute('data-band'));
+          if(!tbl){ return; }
+          var on = btn.getAttribute('data-act') === 'all';
+          tbl.querySelectorAll('.netbox').forEach(function(b){ b.checked = on; });
+        });
+      });
+      var rs = el('rescanForm');
+      if(rs){
+        rs.addEventListener('submit', function(){
+          var b = rs.querySelector('input[type=submit]');
+          if(b){ b.value = 'Scanning...'; b.disabled = true; }
+        });
+      }
+    });
+  })();
+  </script>
   </body>
   </html>
   )";
@@ -816,6 +978,103 @@ void sta_maintain(){
   }
 }
 
+// Lightweight JSON snapshot polled by the WebUI so the dashboard updates live
+// (frame counter, status, LED) without reloading the whole page.
+void handleStatus(WiFiClient &client) {
+  String json = "{";
+  json += "\"running\":"; json += (isDeauthing ? "true" : "false");
+  json += ",\"led\":";    json += (led ? "true" : "false");
+  json += ",\"frames\":" + String(sent_frames);
+  json += ",\"delay\":"  + String(send_delay);
+  json += ",\"per\":"    + String(frames_per_deauth);
+  json += ",\"mode\":"   + String(isDeauthing ? selectedNum : 0);
+  json += ",\"aps\":"    + String(scan_results.size());
+  json += "}";
+  String response = makeResponse(200, "application/json") + json;
+  client.write(response.c_str());
+}
+
+// ---- OTA upload (POST /ota) ------------------------------------------------
+// Parse "Name:" value from the raw header block as a long, or -1 if absent.
+long otaHeaderLong(const String &headers, const char *name) {
+  String key = String(name) + ":";
+  int at = headers.indexOf(key);
+  if (at < 0) return -1;
+  at += key.length();
+  while (at < (int)headers.length() && headers[at] == ' ') at++;
+  return strtol(headers.c_str() + at, NULL, 10);
+}
+
+// Parse "key=" from a path's query string as an unsigned 32-bit value, or 0.
+uint32_t otaQueryU32(const String &path, const char *key) {
+  String k = String(key) + "=";
+  int at = path.indexOf(k);
+  if (at < 0) return 0;
+  at += k.length();
+  return (uint32_t)strtoul(path.c_str() + at, NULL, 10);
+}
+
+static void otaFail(WiFiClient &client, int code, const char *msg) {
+  ota_abort();
+  client.write(makeResponse(code, "text/plain").c_str());
+  client.write(msg);
+}
+
+// Stream the raw firmware body straight to the inactive flash slot. The body
+// is never buffered whole. On success the device reboots into the new image;
+// on any failure the running firmware is left untouched.
+void handleOTA(WiFiClient &client, String &headers, String &path) {
+  // An upload owns the radio: stop any attack so it cannot hop channels.
+  isDeauthing = false;
+  deauth_channels.clear();
+  chs_idx.clear();
+
+  long len = (long)otaQueryU32(path, "len");
+  uint32_t sum = otaQueryU32(path, "sum");
+  long contentLen = otaHeaderLong(headers, "Content-Length");
+
+  if (len <= 0 || len > (long)OTA_SLOT_SPAN || contentLen != len) {
+    client.write(makeResponse(400, "text/plain").c_str());
+    client.write("Bad length (len/sum query must match Content-Length)");
+    return;
+  }
+  if (!ota_begin((uint32_t)len)) {
+    client.write(makeResponse(500, "text/plain").c_str());
+    client.write("Cannot start OTA: no valid inactive slot");
+    return;
+  }
+
+  uint8_t buf[512];
+  long received = 0;
+  unsigned long last = millis();
+  while (received < len) {
+    if (client.available() <= 0) {
+      if (millis() - last > 15000) { otaFail(client, 500, "Upload timed out"); return; }
+      delay(1);
+      continue;
+    }
+    long remaining = len - received;
+    int want = (remaining < (long)sizeof(buf)) ? (int)remaining : (int)sizeof(buf);
+    int got = client.read(buf, want);
+    if (got <= 0) {
+      if (millis() - last > 15000) { otaFail(client, 500, "Upload stalled"); return; }
+      delay(1);
+      continue;
+    }
+    if (!ota_write(buf, (uint32_t)got)) { otaFail(client, 500, "Flash write failed"); return; }
+    received += got;
+    last = millis();
+  }
+
+  if (!ota_verify_and_commit(sum)) { otaFail(client, 500, "Checksum/verify failed"); return; }
+
+  client.write(makeResponse(200, "text/plain").c_str());
+  client.write("OK - update written, rebooting");
+  client.stop();
+  delay(500);  // let the response flush before we reset
+  ota_reboot();
+}
+
 void web_stable(){
   sta_maintain();
   WiFiClient client = server.available();
@@ -825,12 +1084,46 @@ void web_stable(){
       digitalWrite(LED_G, HIGH);
     }
     String request;
-    while (client.available()) {
-      request += (char)client.read();
+    // Read the request line and headers only (up to the blank line). This
+    // keeps a large upload body out of RAM: a firmware image is ~1 MB and
+    // cannot be buffered into a String. Bounded in size and time.
+    unsigned long hdr_t0 = millis();
+    while (!request.endsWith("\r\n\r\n") && request.length() < 4096
+           && millis() - hdr_t0 < 4000) {
+      if (client.available()) {
+        request += (char)client.read();
+      } else {
+        delay(1);
+      }
     }
-    DEBUG_SER_PRINT(request);
     String path = parseRequest(request);
     DEBUG_SER_PRINT("\nRequested path: " + path + "\n");
+
+    // Firmware upload: stream the body straight to flash, then stop. On a
+    // successful update handleOTA reboots and never returns.
+    if (request.startsWith("POST") && path.startsWith("/ota")) {
+      handleOTA(client, request, path);
+      client.stop();
+      if (led) { digitalWrite(LED_G, LOW); }
+      return;
+    }
+
+    // Any other request: read exactly its (small) body so parsePost() sees it.
+    long bodyLen = otaHeaderLong(request, "Content-Length");
+    if (bodyLen > 0 && bodyLen < 8192) {
+      unsigned long body_t0 = millis();
+      long got = 0;
+      while (got < bodyLen && millis() - body_t0 < 2000) {
+        if (client.available()) {
+          request += (char)client.read();
+          got++;
+          body_t0 = millis();
+        } else {
+          delay(1);
+        }
+      }
+    }
+    DEBUG_SER_PRINT(request);
 
     if (path == "/") {
       handleRoot(client);
@@ -898,6 +1191,8 @@ void web_stable(){
       digitalWrite(LED_G, LOW);
       digitalWrite(LED_B, LOW);
       client.write(makeRedirect("/").c_str());
+    } else if (path == "/status") {
+      handleStatus(client);
     } else if (path == "/refresh") {
       client.write(makeRedirect("/").c_str());
     } else {
