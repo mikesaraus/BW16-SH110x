@@ -27,6 +27,30 @@ A WiFi deauther and network tool for the Realtek Ameba D (RTL8720DN / Ai-Thinker
 - **Optional display:** 128×128 OLED using the **SH110x** controller (e.g. SH1107), I²C address `0x3C`
 - **Optional buttons** (pins set in `Settings.h`): `DOWN=PA27`, `UP=PA12`, `OK=PA13`, `BACK=PB3`
 
+### Wiring
+
+![BW16-SH110x wiring diagram](guides/wiring-diagram.svg)
+
+**Display (I²C)** — uses the default `Wire` bus:
+
+| OLED pin | BW16 pin |
+|---|---|
+| SDA | **PA26** (D8) |
+| SCL | **PA25** (D7) |
+| VCC | **3V3** |
+| GND | **GND** |
+
+**Buttons** — each button connects its pin to **GND**. They use the chip's internal pull-ups (`INPUT_PULLUP`, active-low), so **no external resistors** are needed.
+
+| Button | BW16 pin |
+|---|---|
+| DOWN | **PA27** |
+| UP | **PA12** |
+| OK | **PA13** |
+| BACK | **PB3** |
+
+All pins are defined in [`Settings.h`](BW16-SH110x/Settings.h) (display address in `BW16-SH110x.ino`); change them there if your wiring differs.
+
 ---
 
 ## Repository layout

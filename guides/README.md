@@ -29,7 +29,16 @@ Zip contents: `Ameba_1-N_MP_ImageTool.exe`, `Floaders/floader_rtl872xd.bin`, `Se
 The upstream download links (board index + ImageTool), with pointers to the local
 copies above. Moved here from the repo root.
 
+## `wiring-diagram.svg`
+
+Project wiring guide (first-party, not a third-party tool): OLED over I²C and the four
+buttons to GND. Shown in the main [README](../README.md) → *Hardware → Wiring*.
+
+## `screenshot-imager-tool-config.png`
+
+ImageTool configuration screenshot used in the Windows flashing guide.
+
 ---
 
-These are third-party tools from Realtek / Ameba-AIoT, bundled here for convenience;
-all rights belong to their respective authors.
+The ImageTool and board index above are third-party tools from Realtek / Ameba-AIoT,
+bundled here for convenience; all rights belong to their respective authors.
