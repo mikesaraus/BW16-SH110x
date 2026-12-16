@@ -1170,14 +1170,19 @@ void flood(const uint8_t* bssid, const char* ssid, uint32_t count, uint16_t dela
         break;
       case 1:
         wifi_tx_assoc_frame(random_src, (void*)bssid, ssid, seq);
+        sent_frames++;
         break;
       case 2:
         break;
       case 3:
         wifi_tx_auth_frame(random_src, (void*)bssid, seq);
+        sent_frames++;
         break;
-        if (delay_ms) delay(delay_ms);
     }
+    // Throttle every iteration. This used to sit after case 3's `break`
+    // inside the switch, so it was dead code and the auth/assoc floods ran
+    // unthrottled regardless of the delay passed in.
+    if (delay_ms) delay(delay_ms);
   }
 }
 
